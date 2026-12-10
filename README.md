@@ -116,7 +116,28 @@ dbt source freshness
 dbt snapshot --select orders_snapshot
 ```
 
-Project-wide model defaults use `static_analysis: strict`. A small number of calendar helper models opt into baseline analysis where required.
+### Local DuckDB checks
+
+Run fast local validation without connecting to Snowflake:
+
+```bash
+dbt parse --target duckdb
+dbt compile --target duckdb --empty
+```
+
+The `duckdb` target uses an in-memory DuckDB database, so nothing is persisted
+and no warehouse credentials are required. `--empty` builds schema-only
+relations, so source tables are represented with zero rows instead of reading
+Snowflake. This validates SQL, refs, source references, and YAML
+configuration end to end, including the snapshot. It does not run data tests
+against real data, and `dbt build`/`dbt run` against this target is not
+supported. Models fall back to `static_analysis: baseline` on this target
+because the Snowflake source schemas are not available in the local DuckDB
+session; `dev` and `prod` keep strict analysis.
+
+Project-wide model defaults use `static_analysis: strict` on `dev` and `prod`.
+A small number of calendar helper models opt into baseline analysis where
+required.
 
 ## Documentation and ownership
 
