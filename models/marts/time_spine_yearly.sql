@@ -9,8 +9,8 @@ with years as (
     {{
         dbt.date_spine(
             'year',
-            "to_date('01/01/2000','mm/dd/yyyy')",
-            "to_date('01/01/2025','mm/dd/yyyy')"
+            "DATE('2000-01-01')",
+            "DATE('2025-01-01')"
         )
     }}
 

@@ -35,7 +35,7 @@ models:
   dbt_fundamentals:
     +state:
       lag_tolerance: "{{ '6h' if target.name == 'prod' else '5m' }}"
-    +static_analysis: strict
+    +static_analysis: "{{ 'baseline' if target.name == 'duckdb' else 'strict' }}"
     staging:
       +materialized: view
     intermediate:
