@@ -33,3 +33,31 @@ saved_queries:
       group_by:
         - "TimeDimension('metric_time', 'month')"
         - "Dimension('customer_order__order_status')"
+
+  - name: lifetime_order_performance_by_customer_segment
+    label: Lifetime Order Performance by Customer Segment
+    description: >
+      All-time gross order revenue and return rate by current customer segment.
+      Uses today's segment assignment, not the segment at the time of purchase.
+    config:
+      tags: ["semantic_layer", "demo"]
+    query_params:
+      metrics:
+        - total_amount
+        - return_rate
+      group_by:
+        - "Dimension('customer__customer_segment')"
+
+  - name: monthly_repeat_purchase_cohorts
+    label: Monthly Repeat Purchase Cohorts
+    description: >
+      Share of first-time customers who place a second order within the
+      30-day conversion window, grouped by first order month. Recent cohorts
+      may have incomplete observation.
+    config:
+      tags: ["semantic_layer", "demo"]
+    query_params:
+      metrics:
+        - repeat_purchase_rate_30d
+      group_by:
+        - "TimeDimension('metric_time', 'month')"
