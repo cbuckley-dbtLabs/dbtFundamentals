@@ -1,0 +1,92 @@
+models:
+  - name: fct_customer_first_orders
+    description: One row per ordering customer, on the date of their first placed order.
+    config:
+      materialized: view
+      tags: ["mart", "marketing"]
+    semantic_model:
+      enabled: true
+      group: marketing
+    agg_time_dimension: first_order_date
+    columns:
+      - name: customer_id
+        description: Customer who placed the first order.
+        entity:
+          type: primary
+          name: first_order_customer
+        data_tests:
+          - unique
+          - not_null
+      - name: first_order_date
+        description: Date of the customer's first placed order, regardless of status.
+        granularity: day
+        dimension:
+          type: time
+        data_tests:
+          - not_null
+    derived_semantics:
+      entities:
+        - name: customer
+          type: foreign
+          expr: customer_id
+    metrics:
+      - name: first_placed_orders
+        label: First Placed Orders
+        description: Count of first placed orders, regardless of status.
+        type: simple
+        agg: sum
+        expr: "1"
+
+  - name: fct_customer_second_orders
+    description: One row per repeat customer, on the date of their second placed order.
+    config:
+      materialized: view
+      tags: ["mart", "marketing"]
+    semantic_model:
+      enabled: true
+      group: marketing
+    agg_time_dimension: second_order_date
+    columns:
+      - name: customer_id
+        description: Customer who placed the second order.
+        entity:
+          type: primary
+          name: second_order_customer
+        data_tests:
+          - unique
+          - not_null
+      - name: second_order_date
+        description: Date of the customer's second placed order, regardless of status.
+        granularity: day
+        dimension:
+          type: time
+        data_tests:
+          - not_null
+    derived_semantics:
+      entities:
+        - name: customer
+          type: foreign
+          expr: customer_id
+    metrics:
+      - name: second_placed_orders
+        label: Second Placed Orders
+        description: Count of second placed orders, regardless of status.
+        type: simple
+        agg: sum
+        expr: "1"
+
+metrics:
+  - name: repeat_purchase_rate_30d
+    label: 30-Day Repeat Purchase Rate
+    description: >
+      Share of customers whose second placed order matches their first
+      placed order within MetricFlow's 30-day conversion window. Metric
+      time is the first order date. Includes same-day second orders and
+      all order statuses. Recent cohorts may not have a full 30 days of
+      observation.
+    type: conversion
+    entity: customer
+    calculation: conversion_rate
+    base_metric: first_placed_orders
+    conversion_metric: second_placed_orders
+    window: 30 days

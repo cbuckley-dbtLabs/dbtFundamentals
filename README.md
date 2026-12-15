@@ -51,6 +51,9 @@ The Semantic Layer is configured directly on the published marts:
 - Saved queries provide weekly revenue by status and monthly return analysis.
 - Exposures document the weekly finance and daily customer-spend dashboards.
 
+Try the [Claude and Google Sheets Semantic Layer demo](SEMANTIC_LAYER_DEMO.md)
+to compare the same governed answer in both clients, then explore repeat-purchase cohorts.
+
 Cross-model ratio metrics intentionally live on `fct_orders`, which keeps common MetricFlow queries on a single semantic model and avoids an unnecessary semantic join.
 
 ## Data sources
