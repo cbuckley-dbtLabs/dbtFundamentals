@@ -2,11 +2,12 @@ version: 2
 
 sources:
   - name: stripe
+    description: Raw Stripe payment records used by the Jaffle Shop demo.
     database: raw
     schema: stripe
     tables:
       - name: payment
-        # loaded_at_field: _batched_at
+        description: One raw record per payment attempt, with amounts in cents. Freshness uses the source batch timestamp.
         config:
           freshness:
             warn_after: {count: 730, period: day}

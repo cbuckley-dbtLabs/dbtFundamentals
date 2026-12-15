@@ -22,7 +22,7 @@ models:
               - lookback_window_days
     columns:
       - name: customer_id
-        description: Customer identifier from `dim_customers`.
+        description: Customer identifier from the staged Jaffle Shop customer records.
         data_tests:
           - not_null
       - name: as_of_date
@@ -30,7 +30,7 @@ models:
         data_tests:
           - not_null
       - name: lookback_window_days
-        description: Number of days included in the rolling activity window.
+        description: Number of days included in the rolling lookback window.
         data_tests:
           - not_null
           - accepted_values:
@@ -41,13 +41,16 @@ models:
         data_tests:
           - not_null
       - name: first_order_date
-        description: Customer's first observed order date. Null when no order has occurred.
+        description: Earliest order date on or before the snapshot date. Null if the customer has not ordered by that date.
       - name: first_order_month
-        description: Month of the customer's first observed order. Null when no order has occurred.
+        description: Calendar month of the first order observed through the snapshot date. Null before the first order.
       - name: customer_segment
-        description: Customer segment inherited from `dim_customers`.
+        description: Segment based on order count through the snapshot date (No Orders, New, Repeat, or Loyal).
         data_tests:
           - not_null
+          - accepted_values:
+              arguments:
+                values: ['No Orders', 'New', 'Repeat', 'Loyal']
       - name: lifecycle_state
         description: Customer state as of the date/window, such as Active, Lapsed, Dormant, or No Orders Yet.
         data_tests:
@@ -249,8 +252,9 @@ models:
   - name: agg_customer_retention_cohorts
     description: >
       Monthly retention cohort aggregation by first-order month, as-of month,
-      lookback window, and lifecycle state. This mart supports tracking how
-      customer activity and revenue evolve after first purchase.
+      lookback window, and lifecycle state. Each customer contributes their
+      latest available snapshot for the month and window: normally month-end
+      for closed months and the latest available day for the current month.
     config:
       tags: ["slow_agg", "customer_lifecycle", "mart", "marketing"]
       meta:
@@ -332,7 +336,7 @@ models:
         data_tests:
           - not_null
       - name: retention_rate
-        description: Active customers divided by cohort customers for the row.
+        description: Active customers in this lifecycle state divided by all customers in the same cohort month, as-of month, and lookback window, across lifecycle states.
       - name: revenue_per_active_customer
         description: Rolling-window revenue divided by active customers in the cohort row.
       - name: net_revenue_per_active_customer

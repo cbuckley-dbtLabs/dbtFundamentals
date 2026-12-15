@@ -1,0 +1,18 @@
+unit_tests:
+  - name: order_fact_preserves_unpaid_orders_and_subtracts_refunds
+    model: fct_orders
+    given:
+      - input: ref('stg_jaffle_shop__orders')
+        rows:
+          - {order_id: 1, customer_id: 1, order_date: '2024-01-01', status: completed}
+          - {order_id: 2, customer_id: 1, order_date: '2024-01-02', status: return_pending}
+      - input: ref('int_payments_pivoted_to_orders')
+        rows:
+          - {order_id: 2, total_amount: 100, gift_card_amount: 30, credit_card_amount: 70}
+      - input: ref('int_state_demo__order_enrichment')
+        rows:
+          - {order_id: 2, total_refund_amount: 25, approved_refund_amount: 20, pending_refund_amount: 5, refund_count: 2, has_approved_refund: 1, has_pending_refund: 1}
+    expect:
+      rows:
+        - {order_id: 1, amount: 0, gift_card_amount: 0, total_refund_amount: 0, net_amount: 0, refund_count: 0, is_return: 0}
+        - {order_id: 2, amount: 100, gift_card_amount: 30, total_refund_amount: 25, net_amount: 75, refund_count: 2, is_return: 1}

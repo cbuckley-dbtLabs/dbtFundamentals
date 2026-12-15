@@ -2,19 +2,24 @@ version: 2
 
 sources:
   - name: jaffle_shop
+    description: Raw records from the Jaffle Shop demo application, including customers, orders, catalog, and stores.
     database: raw
     schema: jaffle_shop
     tables:
       - name: customers
+        description: One raw record per Jaffle Shop customer account.
         columns:
           - name: id
+            description: Source identifier for the customer account.
             data_tests:
               - unique
               - not_null
 
       - name: orders
+        description: One raw record per Jaffle Shop order. Its numeric identifier is not the UUID recorded in the items table.
         columns:
           - name: id
+            description: Numeric source identifier for the order.
             data_tests:
               - unique
               - not_null
