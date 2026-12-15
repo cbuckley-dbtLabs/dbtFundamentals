@@ -27,10 +27,14 @@ with
             date_trunc(month, as_of_date) as as_of_month,
             datediff(month, first_order_month, date_trunc(month, as_of_date)) as months_since_first_order
 
-        from {{ ref("int_customer_lifecycle_windows") }}
+        from {{ ref("int_customer_lifecycle_windows") }} as daily_snapshots
 
         where first_order_month is not null
             and as_of_date >= first_order_date
+        qualify row_number() over (
+            partition by customer_id, date_trunc(month, as_of_date), lookback_window_days
+            order by as_of_date desc
+        ) = 1
 
     ),
 
@@ -77,7 +81,9 @@ select
     revenue_in_window,
     net_revenue_in_window,
     refund_amount_in_window,
-    active_customer_count / nullif(cohort_customer_count, 0) as retention_rate,
+    active_customer_count / nullif(sum(cohort_customer_count) over (
+        partition by first_order_month, as_of_month, lookback_window_days
+    ), 0) as retention_rate,
     revenue_in_window / nullif(active_customer_count, 0) as revenue_per_active_customer,
     net_revenue_in_window / nullif(active_customer_count, 0) as net_revenue_per_active_customer
 

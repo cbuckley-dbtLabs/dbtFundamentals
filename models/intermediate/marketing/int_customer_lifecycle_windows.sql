@@ -53,12 +53,8 @@ with
 
     customers as (
 
-        select
-            customer_id,
-            first_order_date,
-            customer_segment
-
-        from {{ ref("dim_customers") }}
+        select customer_id
+        from {{ ref("stg_jaffle_shop__customers") }}
 
     ),
 
@@ -78,7 +74,6 @@ with
             is_delivered,
             has_approved_refund,
             is_return
-
         from {{ ref("fct_orders") }}
 
     ),
@@ -87,17 +82,12 @@ with
 
         select
             customers.customer_id,
-            customers.first_order_date,
-            customers.customer_segment,
             as_of_dates.as_of_date,
             lifecycle_windows.lookback_window_days,
-            date_trunc(month, customers.first_order_date) as first_order_month,
             dateadd(
                 day, 1 - lifecycle_windows.lookback_window_days, as_of_dates.as_of_date
             ) as window_start_date
-
         from customers
-
         cross join as_of_dates
         cross join lifecycle_windows
 
@@ -110,120 +100,43 @@ with
             customer_date_windows.as_of_date,
             customer_date_windows.lookback_window_days,
             customer_date_windows.window_start_date,
-            customer_date_windows.first_order_date,
-            customer_date_windows.first_order_month,
-            customer_date_windows.customer_segment,
+            min(orders.order_date) as first_order_date,
             max(orders.order_date) as most_recent_order_date,
             count(orders.order_id) as lifetime_orders_to_date,
             coalesce(sum(orders.amount), 0) as lifetime_revenue_to_date,
             coalesce(sum(orders.net_amount), 0) as lifetime_net_revenue_to_date,
             coalesce(sum(orders.total_refund_amount), 0) as lifetime_refund_amount_to_date,
-            count(
-                case
-                    when orders.order_date >= customer_date_windows.window_start_date
-                        then orders.order_id
-                end
-            ) as orders_in_window,
-            count(
-                case
-                    when
-                        orders.order_date >= customer_date_windows.window_start_date
-                        and orders.order_status = 'completed'
-                        then orders.order_id
-                end
-            ) as completed_orders_in_window,
-            count(
-                case
-                    when
-                        orders.order_date >= customer_date_windows.window_start_date
-                        and orders.is_return = 1
-                        then orders.order_id
-                end
-            ) as returned_orders_in_window,
-            count(
-                case
-                    when
-                        orders.order_date >= customer_date_windows.window_start_date
-                        and orders.is_state_demo_order = 1
-                        then orders.order_id
-                end
-            ) as state_demo_orders_in_window,
-            count(
-                case
-                    when
-                        orders.order_date >= customer_date_windows.window_start_date
-                        and orders.is_delivered = 1
-                        then orders.order_id
-                end
-            ) as delivered_orders_in_window,
-            count(
-                case
-                    when
-                        orders.order_date >= customer_date_windows.window_start_date
-                        and orders.has_approved_refund = 1
-                        then orders.order_id
-                end
-            ) as refunded_orders_in_window,
-            coalesce(
-                sum(
-                    case
-                        when orders.order_date >= customer_date_windows.window_start_date
-                            then orders.amount
-                    end
-                ),
-                0
-            ) as revenue_in_window,
-            coalesce(
-                sum(
-                    case
-                        when orders.order_date >= customer_date_windows.window_start_date
-                            then orders.net_amount
-                    end
-                ),
-                0
-            ) as net_revenue_in_window,
-            coalesce(
-                sum(
-                    case
-                        when orders.order_date >= customer_date_windows.window_start_date
-                            then orders.total_refund_amount
-                    end
-                ),
-                0
-            ) as refund_amount_in_window,
-            coalesce(
-                sum(
-                    case
-                        when orders.order_date >= customer_date_windows.window_start_date
-                            then orders.gift_card_amount
-                    end
-                ),
-                0
-            ) as gift_card_amount_in_window,
-            coalesce(
-                sum(
-                    case
-                        when orders.order_date >= customer_date_windows.window_start_date
-                            then orders.credit_card_amount
-                    end
-                ),
-                0
-            ) as credit_card_amount_in_window
-
+            count(case when orders.order_date >= customer_date_windows.window_start_date
+                then orders.order_id end) as orders_in_window,
+            count(case when orders.order_date >= customer_date_windows.window_start_date
+                and orders.order_status = 'completed' then orders.order_id end) as completed_orders_in_window,
+            count(case when orders.order_date >= customer_date_windows.window_start_date
+                and orders.is_return = 1 then orders.order_id end) as returned_orders_in_window,
+            count(case when orders.order_date >= customer_date_windows.window_start_date
+                and orders.is_state_demo_order = 1 then orders.order_id end) as state_demo_orders_in_window,
+            count(case when orders.order_date >= customer_date_windows.window_start_date
+                and orders.is_delivered = 1 then orders.order_id end) as delivered_orders_in_window,
+            count(case when orders.order_date >= customer_date_windows.window_start_date
+                and orders.has_approved_refund = 1 then orders.order_id end) as refunded_orders_in_window,
+            coalesce(sum(case when orders.order_date >= customer_date_windows.window_start_date
+                then orders.amount end), 0) as revenue_in_window,
+            coalesce(sum(case when orders.order_date >= customer_date_windows.window_start_date
+                then orders.net_amount end), 0) as net_revenue_in_window,
+            coalesce(sum(case when orders.order_date >= customer_date_windows.window_start_date
+                then orders.total_refund_amount end), 0) as refund_amount_in_window,
+            coalesce(sum(case when orders.order_date >= customer_date_windows.window_start_date
+                then orders.gift_card_amount end), 0) as gift_card_amount_in_window,
+            coalesce(sum(case when orders.order_date >= customer_date_windows.window_start_date
+                then orders.credit_card_amount end), 0) as credit_card_amount_in_window
         from customer_date_windows
-
         left join orders
             on customer_date_windows.customer_id = orders.customer_id
             and customer_date_windows.as_of_date >= orders.order_date
-
         group by
             customer_date_windows.customer_id,
             customer_date_windows.as_of_date,
             customer_date_windows.lookback_window_days,
-            customer_date_windows.window_start_date,
-            customer_date_windows.first_order_date,
-            customer_date_windows.first_order_month,
-            customer_date_windows.customer_segment
+            customer_date_windows.window_start_date
 
     ),
 
@@ -235,8 +148,8 @@ with
             lookback_window_days,
             window_start_date,
             first_order_date,
-            first_order_month,
-            customer_segment,
+            date_trunc(month, first_order_date) as first_order_month,
+            {{ customer_segment_from_order_count('lifetime_orders_to_date') }} as customer_segment,
             most_recent_order_date,
             lifetime_orders_to_date,
             lifetime_revenue_to_date,

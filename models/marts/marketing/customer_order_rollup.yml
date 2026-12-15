@@ -1,0 +1,35 @@
+models:
+  - name: customer_order_rollup
+    description: Shared customer-grain rollup of the canonical order fact for the customer dimension and order summary. Contains one row per customer with orders; consumer models include customers without orders.
+    columns:
+      - name: customer_id
+        description: Identifier of the customer who placed the orders.
+        data_tests: [unique, not_null]
+      - name: first_order_date
+        description: Date of the customer's earliest order.
+      - name: most_recent_order_date
+        description: Date of the customer's latest order.
+      - name: total_orders
+        description: Count of all orders, regardless of status.
+      - name: completed_orders
+        description: Count of orders with completed status.
+      - name: returned_orders
+        description: Count of orders with returned status, excluding pending returns.
+      - name: successful_paid_orders
+        description: Count of orders with positive payment revenue.
+      - name: state_demo_orders
+        description: Count of orders with demo enrichment attached.
+      - name: delivered_orders
+        description: Count of orders with a delivered demo shipment.
+      - name: refunded_orders
+        description: Count of orders with an approved demo refund.
+      - name: total_revenue
+        description: Successful payment revenue before refunds.
+      - name: total_net_revenue
+        description: Successful payment revenue after attached demo refunds.
+      - name: total_refund_amount
+        description: Total attached demo refund amounts.
+      - name: total_items_ordered
+        description: Total item quantity recorded by the demo enrichment.
+      - name: customer_segment
+        description: Current segment based on all observed orders; New for one, Repeat for two to four, and Loyal for five or more.

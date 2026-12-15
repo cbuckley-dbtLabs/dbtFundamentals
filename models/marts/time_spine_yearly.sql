@@ -1,27 +1,11 @@
-{{
-    config(
-        materialized = 'table',
-    )
-}}
+{{ config(materialized='table') }}
 
-with years as (
+with year_offsets as (
 
-    {{
-        dbt.date_spine(
-            'year',
-            "DATE('2000-01-01')",
-            "DATE('2025-01-01')"
-        )
-    }}
+    select column1 as years_ago
+    from values (0), (1), (2), (3), (4)
 
-),
-
-final as (
-    select cast(date_year as date) as date_year
-    from years
 )
 
-select * from final
--- filter the time spine to a specific range
-where date_year >= date_trunc('year', dateadd(year, -4, current_timestamp())) 
-  and date_year < date_trunc('year', dateadd(year, 1, current_timestamp()))
+select cast(dateadd(year, -years_ago, date_trunc(year, current_date())) as date) as date_year
+from year_offsets

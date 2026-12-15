@@ -15,11 +15,12 @@ models:
   - name: time_spine_yearly
     config:
        static_analysis: baseline
-    description: time spine one row per house
+    description: Yearly time spine with one row per calendar year for the current year and four preceding years.
     time_spine:
       standard_granularity_column: date_year
     columns:
       - name: date_year
+        description: January 1 of the calendar year, used as the standard yearly time dimension.
         granularity: year
         data_tests:
           - unique
@@ -36,6 +37,7 @@ models:
           column_name: fiscal_week
     columns:
       - name: date_day
+        description: Calendar date that maps to the corresponding fiscal year and fiscal week.
         granularity: day
         data_tests:
           - unique

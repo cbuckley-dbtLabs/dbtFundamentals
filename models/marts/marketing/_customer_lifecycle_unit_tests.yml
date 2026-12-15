@@ -1,0 +1,35 @@
+unit_tests:
+  - name: lifecycle_segment_uses_only_orders_through_snapshot_date
+    model: int_customer_lifecycle_windows
+    overrides:
+      vars:
+        customer_lifecycle_as_of_start_date: '2024-01-01'
+        customer_lifecycle_as_of_end_date: '2024-01-03'
+        customer_lifecycle_window_days: [7]
+    given:
+      - input: ref('stg_jaffle_shop__customers')
+        rows:
+          - {customer_id: 1}
+      - input: ref('fct_orders')
+        rows:
+          - {order_id: 10, customer_id: 1, order_date: '2024-01-02', order_status: completed, amount: 20}
+          - {order_id: 11, customer_id: 1, order_date: '2024-01-03', order_status: completed, amount: 30}
+    expect:
+      rows:
+        - {customer_id: 1, as_of_date: '2024-01-01', first_order_date: null, customer_segment: 'No Orders', lifetime_orders_to_date: 0}
+        - {customer_id: 1, as_of_date: '2024-01-02', first_order_date: '2024-01-02', customer_segment: New, lifetime_orders_to_date: 1}
+        - {customer_id: 1, as_of_date: '2024-01-03', first_order_date: '2024-01-02', customer_segment: Repeat, lifetime_orders_to_date: 2}
+
+  - name: retention_uses_one_monthly_snapshot_and_full_cohort_denominator
+    model: agg_customer_retention_cohorts
+    given:
+      - input: ref('int_customer_lifecycle_windows')
+        rows:
+          - {customer_id: 1, first_order_date: '2024-01-01', first_order_month: '2024-01-01', as_of_date: '2024-01-15', lookback_window_days: 7, lifecycle_state: Lapsed, is_active_in_window: false, lifetime_orders_to_date: 1, lifetime_revenue_to_date: 10}
+          - {customer_id: 1, first_order_date: '2024-01-01', first_order_month: '2024-01-01', as_of_date: '2024-01-31', lookback_window_days: 7, lifecycle_state: Active, is_active_in_window: true, lifetime_orders_to_date: 2, lifetime_revenue_to_date: 40}
+          - {customer_id: 2, first_order_date: '2024-01-03', first_order_month: '2024-01-01', as_of_date: '2024-01-30', lookback_window_days: 7, lifecycle_state: Lapsed, is_active_in_window: false, lifetime_orders_to_date: 1, lifetime_revenue_to_date: 25}
+          - {customer_id: 2, first_order_date: '2024-01-03', first_order_month: '2024-01-01', as_of_date: '2024-01-31', lookback_window_days: 7, lifecycle_state: Lapsed, is_active_in_window: false, lifetime_orders_to_date: 1, lifetime_revenue_to_date: 25}
+    expect:
+      rows:
+        - {first_order_month: '2024-01-01', as_of_month: '2024-01-01', lookback_window_days: 7, lifecycle_state: Active, cohort_customer_count: 1, active_customer_count: 1, lifetime_orders_to_date: 2, lifetime_revenue_to_date: 40, retention_rate: 0.5}
+        - {first_order_month: '2024-01-01', as_of_month: '2024-01-01', lookback_window_days: 7, lifecycle_state: Lapsed, cohort_customer_count: 1, active_customer_count: 0, lifetime_orders_to_date: 1, lifetime_revenue_to_date: 25, retention_rate: 0}

@@ -14,9 +14,9 @@ dbtFundamentals is a demo dbt project built on the classic Jaffle Shop dataset (
 
 | Source group | Tables | Notes |
 |---|---|---|
-| `jaffle_shop` | customers, orders | Raw application data. No freshness check configured. |
-| `stripe` | payment | Payment events. Freshness technically "pass" but last load was Oct 2024 — treat as stale/inactive. |
-| `state_demo` | campaigns, order_items, refunds, shipments | Generated demo data for state/lineage exercises. Freshness checks configured and passing. |
+| `jaffle_shop` | customers, orders, stores, items, products, supplies | Raw demo application data. No freshness thresholds are configured; confirm load metadata and cadence before adding them. |
+| `stripe` | payment | Payment attempts. Freshness uses the batch timestamp; the Dec 14, 2026 run warned and reported an Oct 2024 latest batch. |
+| `state_demo` | campaigns, order_items, refunds, shipments | Generated ad hoc for state/lineage exercises. All four configured freshness checks warned on Dec 14, 2026. |
 
 ## Model layers
 
@@ -79,6 +79,6 @@ Three jobs run in the Demo Env:
 
 ## Known gaps / things to watch
 
-- `jaffle_shop.customers` and `jaffle_shop.orders` have no freshness checks configured — staleness would go undetected.
-- `stripe.payment` freshness shows "pass" but the underlying data hasn't loaded since October 2024; the threshold isn't strict enough to catch this.
+- Jaffle Shop sources do not have freshness thresholds. Confirm whether the demo sources are intended to refresh and which load timestamps represent delivery before setting alert thresholds.
+- Stripe and `state_demo` have freshness thresholds, but their warnings should be interpreted in light of their demo refresh cadence. Confirm that cadence before changing thresholds.
 - The demo order/sales data only spans a few months (Jan–Apr 2018 for core orders), so trend analysis on raw fct_orders data is limited — use with that context.

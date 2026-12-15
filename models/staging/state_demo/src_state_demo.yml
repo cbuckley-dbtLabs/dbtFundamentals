@@ -2,7 +2,7 @@ version: 2
 
 sources:
   - name: state_demo
-    description: Demo source tables generated ad hoc in Snowflake to demonstrate dbt state behavior without touching existing raw sources.
+    description: Demo source tables generated ad hoc in Snowflake to demonstrate dbt state behavior. Generation is manual, so the configured freshness checks measure time since the last demo generation, not a scheduled feed SLA.
     database: analytics
     schema: dbt_cbuckley
     config:
