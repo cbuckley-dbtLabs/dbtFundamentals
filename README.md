@@ -1,16 +1,18 @@
-# dbt Fundamentals — Jaffle Shop Analytics
+# dbt Fundamentals — dbt Platform Technical Demo
 
-This Snowflake dbt project models Jaffle Shop customers, orders, and Stripe payments, then enriches the order grain with demo campaign, item, shipment, and refund data. It publishes finance and marketing marts, customer lifecycle and retention aggregates, and a governed dbt Semantic Layer for order analysis.
+This customer-facing technical demo is built for **dbt v2** on Snowflake. It uses a familiar Jaffle Shop story to show how teams develop, review, deploy, and consume analytics on the dbt platform. The repo is a place to try newer dbt capabilities, with **dbt Wizard** and **dbt State** as two focal points. It’s a demo project, not a production reference architecture.
 
-## Current status
+## dbt State Demo
 
-- Runs on dbt Fusion and parses successfully with strict static analysis enabled by default.
-- Contains 19 models: 7 staging views, 4 intermediate models, and 8 marts.
-- Publishes two semantic models (`fct_orders` and `dim_customers`), 15 order metrics, two saved queries, and two dashboard exposures.
-- Uses `dbt_utils` `1.4.1` for reusable tests and utilities.
-- Includes source freshness configuration for Stripe and the generated `state_demo` sources.
+Use an authenticated dbt State setup and a writable, isolated Snowflake demo target. Start with `fct_orders` and make sure its upstream relations are available in the target or through configured deferral. After each run, review the **Explain** tab in dbt platform or use `dbt state explain --verbose -s fct_orders` with dbt v2.
 
-The project is actively beyond the original dbt starter state. `fusion_migration_summary.md` records an earlier migration checkpoint and should be treated as historical context rather than the current resource inventory.
+- **First run:** establish a result or show a clone from an eligible prior build. A clone is not guaranteed.
+- **Repeat without changes:** look for a skip when the existing relation is eligible for reuse. Use Explain if dbt rebuilds instead.
+- **Change the logic and rerun:** inspect the rebuild reason and trace the downstream impact of the change.
+
+The project sets a model-level `lag_tolerance` of `6h` for the `prod` target name and `5m` for other targets in [`dbt_project.yml`](dbt_project.yml). That setting tunes reuse; it does not enable the service by itself. `state:modified+` selects what PR CI checks, deferral resolves refs to existing relations, and dbt State decides whether a selected node can be skipped, cloned, or needs to build.
+
+[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) is a dated snapshot, and [fusion_migration_summary.md](fusion_migration_summary.md) records an earlier migration checkpoint. Neither is the source of truth for current inventory or job status.
 
 ## Design
 
@@ -87,34 +89,23 @@ analyses/         Non-materialized exploratory SQL
 macros/           Shared SQL helpers
 ```
 
-## Working with the project
+## Working with the Project
 
-Install dependencies and validate the project:
+Use **dbt v2** and a configured Snowflake development profile with read access to the demo sources. Verify the runtime with `dbt --version`. From the repo root, install dependencies, parse the project, and compile a single model:
 
 ```bash
 dbt deps
 dbt parse --no-partial-parse
-dbt build
+dbt compile --select fct_orders
 ```
 
-Useful focused commands:
+Parse and compile do not replace tests against Snowflake. Before running a build, confirm the active target and whether deferral can resolve upstream refs. Run warehouse validation only in an approved development target or isolated PR CI environment. For example, on a configured `dev` target:
 
 ```bash
-# Build the central order mart and its dependency slice
-dbt build --select +fct_orders+
-
-# Build the customer lifecycle models
-dbt build --select tag:customer_lifecycle
-
-# Exclude the expensive lifecycle aggregates during routine development
-dbt build --exclude tag:slow_agg
-
-# Check configured source freshness
-dbt source freshness
-
-# Capture order-status history
-dbt snapshot --select orders_snapshot
+dbt build --target dev --select fct_orders
 ```
+
+Include downstream dependents when the change affects them. For exploratory dev runs that touch `slow_agg`, bound the date range and window list with the [lifecycle vars](#customer-lifecycle-configuration). Do not omit affected models from required PR CI.
 
 ### Local DuckDB checks
 
@@ -131,7 +122,8 @@ relations, so source tables are represented with zero rows instead of reading
 Snowflake. This validates SQL, refs, source references, and YAML
 configuration end to end, including the snapshot. It does not run data tests
 against real data, and `dbt build`/`dbt run` against this target is not
-supported. Models fall back to `static_analysis: baseline` on this target
+supported. Treat these checks as local feedback, not evidence that Snowflake tests or PR CI passed.
+Models fall back to `static_analysis: baseline` on this target
 because the Snowflake source schemas are not available in the local DuckDB
 session; `dev` and `prod` keep strict analysis.
 
@@ -143,4 +135,12 @@ required.
 
 Model grains, column definitions, tests, domains, and ownership metadata live alongside the models in YAML. Published marts are tagged by domain (`finance` or `marketing`) and as `published`; use those tags for targeted builds and discovery.
 
-For deeper migration history, see `fusion_migration_summary.md`. For SQL conventions, see `dbt-styleguide.md`.
+See [AGENTS.md](AGENTS.md) for contributor guardrails and the [SQL style guide](dbt-styleguide.md) for conventions. Use the [PR template](.github/pull_request_template.md) to record impact, validation, and what needs human review.
+
+## Admin handoff: PR CI and human approval
+
+The repo no longer defines a CI-triggered merge workflow. A GitHub and dbt Cloud admin must configure and verify the live gate:
+
+1. **Isolate dbt CI.** In project `9407`, keep the native PR trigger and `dbt build --select state:modified+` on `AdvancedCI Build` (job `326695`). Move the existing job from environment `23193` to a dedicated CI environment with a Snowflake role that can write to temporary PR schemas but not to production. Keep `23193` as the deferral baseline and verify that it has a successful run with usable artifacts and upstream relations. Reuse the job rather than creating a second PR check.
+2. **Protect `main`.** Confirm the native dbt Cloud check name and integration source on a test PR before making that check required. Require PRs and at least one approving human review from someone other than the author, dismiss stale approvals on new commits, block direct pushes, and do not grant automation a bypass. Disable repository auto-merge so a human performs the merge. After the workflow removal lands, retire `AUTOMERGE` only after confirming that nothing else uses it.
+3. **Prove the gate works.** Use a disposable PR with a harmless model change. Verify that CI reports on the current commit, builds the changed model and its downstream dependents in a temporary PR schema, and makes no production writes. Confirm a green PR without approval and an approved PR with pending or failing CI both stay blocked. Push another commit to verify stale approval is dismissed, then confirm a human can merge after fresh approval and passing CI.
